@@ -196,17 +196,17 @@ function moveTo(nextIndex) {
 }
 
 function showResults() {
-  const firstUnanswered = responses.indexOf(null);
-  const unansweredCount = responses.filter(response => response === null).length;
-  const mistakes = questions.filter((question, number) => responses[number] !== null && responses[number] !== question.answer);
-  const score = questions.length - unansweredCount - mistakes.length;
+  const firstUnanswered = drafts.indexOf(null);
+  const unansweredCount = drafts.filter(answer => answer === null).length;
+  const mistakes = questions.filter((question, number) => drafts[number] !== null && drafts[number] !== question.answer);
+  const score = questions.filter((question, number) => drafts[number] === question.answer).length;
   const total = Math.round(100 * score / questions.length);
   const allComplete = Object.keys(modeNames).every(type =>
-    attempts[type]?.responses.every(response => response !== null)
+    attempts[type]?.drafts.every(answer => answer !== null)
   );
   const overall = allComplete ? Object.keys(modeNames).reduce((sum, type) =>
     sum + buildQuestions(type).filter((question, number) =>
-      attempts[type].responses[number] === question.answer
+      attempts[type].drafts[number] === question.answer
     ).length, 0) : 0;
   const maxOverall = vocabulary.length * Object.keys(modeNames).length;
   const tips = {
@@ -224,7 +224,7 @@ function showResults() {
     ${unansweredCount
       ? `<p>미응답 ${unansweredCount}문항은 0점으로 계산했어요. 남은 문항을 풀고 점수를 다시 확인할 수 있어요.</p>`
       : `<p><strong>${level}</strong></p>`}
-    <p>이번 퀴즈에서 ${questions.length}문항 중 ${score}문항을 맞혔어요.</p>
+    <p>전체 ${questions.length}문항 중 ${questions.length - unansweredCount}문항에 답했고, ${score}문항을 맞혔어요.</p>
     ${mistakes.length ? '<h3>다시 볼 표현</h3><ul class="review">' +
       mistakes.map(question => `<li><b>${question.word}</b> · ${question.meaning}<br>${question.clue}</li>`).join('') +
       '</ul>' : unansweredCount ? '' : '<p>모든 문항을 맞혔어요.</p>'}
