@@ -3,17 +3,40 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>문맥으로 배우는 신조어</title>
+<title>신조어 학습 퀴즈</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f5f4ed;color:#202820;font:1rem/1.65 system-ui,sans-serif}main{max-width:720px;margin:auto;padding:clamp(24px,6vw,72px) 18px}h1{font-size:clamp(2rem,6vw,3.3rem);line-height:1.15;letter-spacing:-.06em;margin:0}header p{color:#46554b}article{background:#fff;border:1px solid #d6ddcf;border-radius:24px;padding:clamp(18px,5vw,36px)}.meta{display:flex;align-items:center;gap:16px;color:#345246}progress{width:100%;accent-color:#17604b}blockquote{margin:16px 0;padding:16px 20px;background:#e9f1e6;border-radius:12px}mark{background:#ffe3a1;color:inherit;padding:0 3px}fieldset{border:0;padding:0;margin:0;min-width:0}legend{padding:0;font-weight:700;margin-bottom:8px}label{display:flex;gap:12px;align-items:baseline;border:1px solid #ced8ce;border-radius:10px;padding:10px 12px;margin:8px 0;cursor:pointer}label:has(input:checked){background:#edf6ef;border-color:#17604b}button{border:0;border-radius:10px;background:#175943;color:white;padding:10px 18px;font:inherit;cursor:pointer;margin-top:12px}button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus-visible{outline:3px solid #985200;outline-offset:3px}#feedback:not(:empty){background:#f4f0df;padding:12px 16px;border-radius:10px;margin-top:16px}#feedback p{margin:4px 0}.review li{margin-bottom:12px}
+nav{display:flex;flex-wrap:wrap;gap:8px}#feedback h3{margin:0 0 6px}
+.student-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin-bottom:20px}
+.student-fields label{display:grid;gap:5px;border:0;padding:0;margin:0}
+.student-fields input{width:100%;min-height:44px;border:1px solid #9dad9e;border-radius:8px;padding:8px 10px;font:inherit;color:inherit}
+.modes{display:flex;flex-wrap:wrap;gap:8px}.modes button{flex:1 0 auto;margin:0}.tips{padding:14px 20px;background:#e9f1e6;border-radius:12px}.tips h3{margin:0}
 </style>
 </head>
 <body><main>
-<header><h1>문맥으로 배우는 신조어</h1><p>예문에서 단서를 찾아 색으로 표시한 표현의 뜻을 골라 보세요.</p></header>
-<article id="card"></article>
+<header><h1>신조어 학습 퀴즈</h1><p>세 가지 유형으로 신조어의 뜻과 쓰임을 연습해 보세요.</p></header>
+<article id="start">
+  <h2 tabindex="-1">퀴즈 시작하기</h2>
+  <form id="entry">
+    <div class="student-fields">
+      <label>학과<input name="department" type="text" maxlength="80" required></label>
+      <label>학번<input name="studentId" type="text" maxlength="40" required></label>
+      <label>이름<input name="studentName" type="text" maxlength="80" required></label>
+    </div>
+    <fieldset>
+      <legend>퀴즈 유형 선택</legend>
+      <div class="modes">
+        <button name="mode" value="context">문맥으로 익히기</button>
+        <button name="mode" value="blank">빈칸 채우기</button>
+        <button name="mode" value="ox">OX 퀴즈</button>
+      </div>
+    </fieldset>
+  </form>
+</article>
+<article id="card" hidden></article>
 </main>
 <script>
-const questions = [
+const vocabulary = [
   {
     word: '갓생', before: '방학인데도 매일 아침 운동하고, 오전엔 도서관에 가. 이번엔 정말 ', after: '을 살고 싶어.',
     options: ['계획 없이 여유롭게 보내는 삶', '계획을 꾸준히 실천하며 부지런히 사는 삶', '혼자서 여행을 많이 다니는 삶'],
@@ -41,73 +64,184 @@ const questions = [
   }
 ];
 const card = document.querySelector('#card');
-let index = 0;
-let responses = [];
+const start = document.querySelector('#start');
+const entry = document.querySelector('#entry');
+const modeNames = { context: '문맥으로 익히기', blank: '빈칸 채우기', ox: 'OX 퀴즈' };
+const blankOptions = [[2, 0, 3], [1, 4, 2], [0, 3, 2], [4, 3, 0], [4, 1, 2]];
+const oxAnswers = [true, false, true, false, true];
+let mode;
+let questions;
+let index;
+let responses;
+let drafts;
+const attempts = {};
+
+function buildQuestions(type) {
+  return vocabulary.map((question, number) => {
+    const meaning = question.options[question.answer];
+    if (type === 'blank') {
+      const options = blankOptions[number].map(position => vocabulary[position].word);
+      return { ...question, options, answer: options.indexOf(question.word), meaning };
+    }
+    if (type === 'ox') {
+      const isTrue = oxAnswers[number];
+      const statement = isTrue ? meaning : question.options.find((_, position) => position !== question.answer);
+      return { ...question, options: ['O (맞다)', 'X (틀리다)'], answer: isTrue ? 0 : 1, meaning, statement };
+    }
+    return { ...question, meaning };
+  });
+}
+
+entry.addEventListener('input', event => event.target.setCustomValidity?.(''));
+entry.addEventListener('submit', event => {
+  event.preventDefault();
+  for (const field of entry.querySelectorAll('input')) {
+    field.setCustomValidity(field.value.trim() ? '' : '내용을 입력해 주세요.');
+    if (!field.reportValidity()) return;
+  }
+
+  mode = event.submitter?.value ?? 'context';
+  questions = buildQuestions(mode);
+  const attempt = attempts[mode] ??= {
+    responses: Array(questions.length).fill(null),
+    drafts: Array(questions.length).fill(null)
+  };
+  ({ responses, drafts } = attempt);
+  start.hidden = true;
+  card.hidden = false;
+  moveTo(attempt.index ?? 0);
+});
+
+function showStart() {
+  attempts[mode].index = index;
+  card.hidden = true;
+  start.hidden = false;
+  start.querySelector('h2').focus();
+}
 
 function showQuestion() {
   const question = questions[index];
+  const chosen = responses[index];
+  const answered = chosen !== null;
+  const correct = chosen === question.answer;
+
+  const heading = mode === 'blank' ? '빈칸에 들어갈 표현' : question.word;
+  const prompt = mode === 'blank' ? '빈칸에 가장 잘 어울리는 표현은 무엇일까요?'
+    : mode === 'ox' ? '이 표현의 뜻에 대한 설명이 맞을까요?' : '이 표현은 어떤 뜻일까요?';
+  const example = mode === 'ox'
+    ? `‘${question.word}’의 뜻은 ‘${question.statement}’이다.`
+    : `${question.before}<mark>${mode === 'blank' ? '______' : question.word}</mark>${question.after}`;
+
   card.innerHTML = `
+    <p>${modeNames[mode]}</p>
     <div class="meta"><span>${index + 1} / ${questions.length}</span><progress aria-label="현재 문항" value="${index + 1}" max="${questions.length}"></progress></div>
-    <h2 id="question-title" tabindex="-1">${question.word}</h2>
-    <blockquote>${question.before}<mark>${question.word}</mark>${question.after}</blockquote>
+    <h2 tabindex="-1">${heading}</h2>
+    <blockquote>${example}</blockquote>
     <form>
-      <fieldset><legend>이 표현은 어떤 뜻일까요?</legend>
-      ${question.options.map((option, number) => `<label><input type="radio" name="answer" value="${number}"> <span>${option}</span></label>`).join('')}
+      <fieldset ${answered ? 'disabled' : ''}>
+        <legend>${prompt}</legend>
+        ${question.options.map((option, number) => {
+          const selected = drafts[index] === number;
+          let note = '';
+          if (answered && number === question.answer) note = ' · 정답';
+          if (answered && selected && !correct) note = ' · 내가 고른 답 (오답)';
+          return `<label><input type="radio" name="answer" value="${number}" ${selected ? 'checked' : ''}> <span>${option}${note}</span></label>`;
+        }).join('')}
       </fieldset>
-      <button type="submit" disabled>정답 확인</button>
+      ${answered ? '' : `<button type="submit" ${drafts[index] === null ? 'disabled' : ''}>정답 확인</button>`}
     </form>
-    <div id="feedback" role="status" aria-atomic="true"></div>
-    <button id="advance" type="button" hidden>${index + 1 === questions.length ? '결과 보기' : '다음 문항'}</button>`;
+    ${answered ? `<section id="feedback" tabindex="-1" aria-labelledby="feedback-title">
+      <h3 id="feedback-title">${correct ? '정답이에요' : '오답이에요'}</h3>
+      <p><strong>정답</strong> ${question.options[question.answer]}</p>
+      <p><strong>표현의 뜻</strong> ${question.meaning}</p>
+      <p><strong>해설</strong> ${question.clue}</p>
+      <p>${question.form} ${question.usage}</p>
+    </section>` : ''}
+    <nav aria-label="퀴즈 문항 이동">
+      <button id="previous" type="button" ${index === 0 ? 'disabled' : ''}>이전 퀴즈</button>
+      <button id="next" type="button" ${index === questions.length - 1 ? 'disabled' : ''}>다음 퀴즈</button>
+      <button id="menu" type="button">유형 선택으로 돌아가기</button>
+      ${responses.every(response => response !== null) ? '<button id="results" type="button">결과 보기</button>' : ''}
+    </nav>`;
 
-  const form = card.querySelector('form');
-  const submit = form.querySelector('button');
-  const advance = card.querySelector('#advance');
+  if (!answered) {
+    const form = card.querySelector('form');
+    form.addEventListener('change', event => {
+      drafts[index] = Number(event.target.value);
+      form.querySelector('button').disabled = false;
+    });
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      if (drafts[index] === null || responses[index] !== null) return;
+      responses[index] = drafts[index];
+      showQuestion();
+      card.querySelector('#feedback').focus();
+    });
+  }
 
-  form.addEventListener('change', () => { submit.disabled = false; });
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    const chosen = new FormData(form).get('answer');
-    if (chosen === null || submit.disabled) return;
-    const correct = Number(chosen) === question.answer;
-    responses.push(correct);
-    submit.hidden = true;
-    submit.disabled = true;
-    form.querySelector('fieldset').disabled = true;
-    card.querySelector('#feedback').innerHTML = `
-      <p>${correct ? '정답이에요.' : '정답은 ‘' + question.options[question.answer] + '’예요.'}</p>
-      <p>${question.clue}</p><p>${question.form}</p><p>${question.usage}</p>`;
-    advance.hidden = false;
-    advance.focus();
-  });
+  card.querySelector('#previous').addEventListener('click', () => moveTo(index - 1));
+  card.querySelector('#next').addEventListener('click', () => moveTo(index + 1));
+  card.querySelector('#menu').addEventListener('click', showStart);
+  card.querySelector('#results')?.addEventListener('click', showResults);
+}
 
-  advance.addEventListener('click', () => {
-    index += 1;
-    if (index === questions.length) {
-      showResults();
-      return;
-    }
-    showQuestion();
-    card.querySelector('h2').focus();
-  });
+function moveTo(nextIndex) {
+  if (nextIndex < 0 || nextIndex >= questions.length) return;
+  index = nextIndex;
+  showQuestion();
+  card.querySelector('h2').focus();
 }
 
 function showResults() {
-  const mistakes = questions.filter((_, number) => !responses[number]);
-  card.innerHTML = `<h2 tabindex="-1">학습 결과</h2>
-    <p>전체 ${questions.length}문항 중 ${responses.filter(Boolean).length}문항을 맞혔어요.</p>
+  const mistakes = questions.filter((question, number) => responses[number] !== question.answer);
+  const score = questions.length - mistakes.length;
+  const total = Math.round(100 * score / questions.length);
+  const allComplete = Object.keys(modeNames).every(type =>
+    attempts[type]?.responses.every(response => response !== null)
+  );
+  const overall = allComplete ? Object.keys(modeNames).reduce((sum, type) =>
+    sum + buildQuestions(type).filter((question, number) =>
+      attempts[type].responses[number] === question.answer
+    ).length, 0) : 0;
+  const maxOverall = vocabulary.length * Object.keys(modeNames).length;
+  const tips = {
+    context: '표현을 가린 채 예문을 읽고, 뜻을 짐작하게 한 단어에 밑줄을 그어 보세요.',
+    blank: '틀린 문장의 빈칸을 다시 채운 뒤, 같은 표현으로 내 경험을 한 문장 써 보세요.',
+    ox: '틀린 설명에서 잘못된 부분을 찾아 바르게 고치고, 그 뜻에 맞는 예문을 하나 만들어 보세요.'
+  };
+  let level = '기초 연습 단계';
+  if (score >= 3) level = '대체로 이해해요';
+  if (score === questions.length) level = '뜻과 쓰임을 정확히 이해해요';
+
+  card.innerHTML = `<h2 tabindex="-1">나의 신조어 실력</h2>
+    <p>${modeNames[mode]} · <strong>총점 ${total} / 100점</strong></p>
+    ${allComplete ? `<p><strong>세 유형 종합 점수 ${overall} / ${maxOverall}점 (100점 환산 ${Math.round(100 * overall / maxOverall)}점)</strong></p>` : ''}
+    <p><strong>${level}</strong></p>
+    <p>이번 퀴즈에서 ${questions.length}문항 중 ${score}문항을 맞혔어요.</p>
     ${mistakes.length ? '<h3>다시 볼 표현</h3><ul class="review">' +
-      mistakes.map((question) => `<li><b>${question.word}</b> · ${question.options[question.answer]}<br>${question.clue}</li>`).join('') +
-      '</ul>' : '<p>다섯 표현의 뜻을 모두 맞혔어요.</p>'}
-    <button type="button">처음부터 다시 풀기</button>`;
+      mistakes.map(question => `<li><b>${question.word}</b> · ${question.meaning}<br>${question.clue}</li>`).join('') +
+      '</ul>' : '<p>모든 문항을 맞혔어요.</p>'}
+    <section class="tips">
+      <h3>신조어 학습 꿀팁</h3>
+      <ul>
+        <li>${tips[mode]}</li>
+        <li>줄임말은 원래 표현을 함께 적어 두세요. 예를 들어 ‘꾸안꾸’는 ‘꾸민 듯 안 꾸민 듯’이에요.</li>
+        <li>새 표현을 보면 누가 누구에게 어떤 상황에서 썼는지 기록해 보세요.</li>
+      </ul>
+    </section>
+    <nav aria-label="결과 화면에서 이동">
+    <button id="review" type="button">문항 다시 보기</button>
+    <button id="restart" type="button">이 유형 다시 풀기</button>
+    <button id="menu" type="button">유형 선택으로 돌아가기</button></nav>`;
   card.querySelector('h2').focus();
-  card.querySelector('button').addEventListener('click', () => {
-    index = 0;
-    responses = [];
-    showQuestion();
-    card.querySelector('h2').focus();
+  card.querySelector('#menu').addEventListener('click', showStart);
+  card.querySelector('#review').addEventListener('click', () => moveTo(0));
+  card.querySelector('#restart').addEventListener('click', () => {
+    responses.fill(null);
+    drafts.fill(null);
+    moveTo(0);
   });
 }
 
-showQuestion();
 </script>
 </body></html>
