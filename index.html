@@ -165,7 +165,7 @@ function showQuestion() {
         : '<button id="next" type="button">다음 퀴즈</button>'}
       <button id="menu" type="button">유형 선택으로 돌아가기</button>
     </nav>
-    <p id="score-help" role="status" hidden></p>`;
+`;
 
   if (!answered) {
     const form = card.querySelector('form');
@@ -185,7 +185,7 @@ function showQuestion() {
   card.querySelector('#previous').addEventListener('click', () => moveTo(index - 1));
   card.querySelector('#next')?.addEventListener('click', () => moveTo(index + 1));
   card.querySelector('#menu').addEventListener('click', showStart);
-  card.querySelector('#results')?.addEventListener('click', checkScore);
+  card.querySelector('#results')?.addEventListener('click', showResults);
 }
 
 function moveTo(nextIndex) {
@@ -195,21 +195,11 @@ function moveTo(nextIndex) {
   card.querySelector('h2').focus();
 }
 
-function checkScore() {
-  const unanswered = responses.findIndex(response => response === null);
-  if (unanswered === -1) {
-    showResults();
-    return;
-  }
-  moveTo(unanswered);
-  const help = card.querySelector('#score-help');
-  help.textContent = `${unanswered + 1}번 문항의 답을 선택하고 ‘정답 확인’을 눌러 주세요.`;
-  help.hidden = false;
-}
-
 function showResults() {
-  const mistakes = questions.filter((question, number) => responses[number] !== question.answer);
-  const score = questions.length - mistakes.length;
+  const firstUnanswered = responses.indexOf(null);
+  const unansweredCount = responses.filter(response => response === null).length;
+  const mistakes = questions.filter((question, number) => responses[number] !== null && responses[number] !== question.answer);
+  const score = questions.length - unansweredCount - mistakes.length;
   const total = Math.round(100 * score / questions.length);
   const allComplete = Object.keys(modeNames).every(type =>
     attempts[type]?.responses.every(response => response !== null)
@@ -229,13 +219,15 @@ function showResults() {
   if (score === questions.length) level = '뜻과 쓰임을 정확히 이해해요';
 
   card.innerHTML = `<h2 tabindex="-1">나의 신조어 실력</h2>
-    <p>${modeNames[mode]} · <strong>총점 ${total} / 100점</strong></p>
+    <p>${modeNames[mode]} · <strong>${unansweredCount ? '현재 점수' : '총점'} ${total} / 100점</strong></p>
     ${allComplete ? `<p><strong>세 유형 종합 점수 ${overall} / ${maxOverall}점 (100점 환산 ${Math.round(100 * overall / maxOverall)}점)</strong></p>` : ''}
-    <p><strong>${level}</strong></p>
+    ${unansweredCount
+      ? `<p>미응답 ${unansweredCount}문항은 0점으로 계산했어요. 남은 문항을 풀고 점수를 다시 확인할 수 있어요.</p>`
+      : `<p><strong>${level}</strong></p>`}
     <p>이번 퀴즈에서 ${questions.length}문항 중 ${score}문항을 맞혔어요.</p>
     ${mistakes.length ? '<h3>다시 볼 표현</h3><ul class="review">' +
       mistakes.map(question => `<li><b>${question.word}</b> · ${question.meaning}<br>${question.clue}</li>`).join('') +
-      '</ul>' : '<p>모든 문항을 맞혔어요.</p>'}
+      '</ul>' : unansweredCount ? '' : '<p>모든 문항을 맞혔어요.</p>'}
     <section class="tips">
       <h3>신조어 학습 꿀팁</h3>
       <ul>
@@ -245,12 +237,12 @@ function showResults() {
       </ul>
     </section>
     <nav aria-label="결과 화면에서 이동">
-    <button id="review" type="button">문항 다시 보기</button>
+    <button id="review" type="button">${unansweredCount ? '남은 문항 풀기' : '문항 다시 보기'}</button>
     <button id="restart" type="button">이 유형 다시 풀기</button>
     <button id="menu" type="button">유형 선택으로 돌아가기</button></nav>`;
   card.querySelector('h2').focus();
   card.querySelector('#menu').addEventListener('click', showStart);
-  card.querySelector('#review').addEventListener('click', () => moveTo(0));
+  card.querySelector('#review').addEventListener('click', () => moveTo(firstUnanswered === -1 ? 0 : firstUnanswered));
   card.querySelector('#restart').addEventListener('click', () => {
     responses.fill(null);
     drafts.fill(null);
