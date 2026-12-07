@@ -124,6 +124,8 @@ function showQuestion() {
   const chosen = responses[index];
   const answered = chosen !== null;
   const correct = chosen === question.answer;
+  const isLast = index === questions.length - 1;
+  const allAnswered = responses.every(response => response !== null);
 
   const heading = mode === 'blank' ? '빈칸에 들어갈 표현' : question.word;
   const prompt = mode === 'blank' ? '빈칸에 가장 잘 어울리는 표현은 무엇일까요?'
@@ -159,10 +161,12 @@ function showQuestion() {
     </section>` : ''}
     <nav aria-label="퀴즈 문항 이동">
       <button id="previous" type="button" ${index === 0 ? 'disabled' : ''}>이전 퀴즈</button>
-      <button id="next" type="button" ${index === questions.length - 1 ? 'disabled' : ''}>다음 퀴즈</button>
+      ${isLast
+        ? `<button id="results" type="button" ${allAnswered ? '' : 'disabled aria-describedby="score-help"'}>점수 확인</button>`
+        : '<button id="next" type="button">다음 퀴즈</button>'}
       <button id="menu" type="button">유형 선택으로 돌아가기</button>
-      ${responses.every(response => response !== null) ? '<button id="results" type="button">결과 보기</button>' : ''}
-    </nav>`;
+    </nav>
+    ${isLast && !allAnswered ? '<p id="score-help">모든 문항에서 정답 확인을 누르면 점수를 볼 수 있어요.</p>' : ''}`;
 
   if (!answered) {
     const form = card.querySelector('form');
@@ -180,7 +184,7 @@ function showQuestion() {
   }
 
   card.querySelector('#previous').addEventListener('click', () => moveTo(index - 1));
-  card.querySelector('#next').addEventListener('click', () => moveTo(index + 1));
+  card.querySelector('#next')?.addEventListener('click', () => moveTo(index + 1));
   card.querySelector('#menu').addEventListener('click', showStart);
   card.querySelector('#results')?.addEventListener('click', showResults);
 }
