@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>문맥으로 배우는 신조어</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4ed;color:#202820;font:1rem/1.65 system-ui,sans-serif}main{max-width:720px;margin:auto;padding:clamp(24px,6vw,72px) 18px}h1{font-size:clamp(2rem,6vw,3.3rem);line-height:1.15;letter-spacing:-.06em;margin:0}header p{color:#46554b}article{background:#fff;border:1px solid #d6ddcf;border-radius:24px;padding:clamp(18px,5vw,36px)}.meta{display:flex;align-items:center;gap:16px;color:#345246}progress{width:100%;accent-color:#17604b}blockquote{margin:16px 0;padding:16px 20px;background:#e9f1e6;border-radius:12px}mark{background:#ffe3a1;color:inherit;padding:0 3px}fieldset{border:0;padding:0;margin:0;min-width:0}legend{padding:0;font-weight:700;margin-bottom:8px}label{display:flex;gap:12px;align-items:baseline;border:1px solid #ced8ce;border-radius:10px;padding:10px 12px;margin:8px 0;cursor:pointer}label:has(input:checked){background:#edf6ef;border-color:#17604b}button{border:0;border-radius:10px;background:#175943;color:white;padding:10px 18px;font:inherit;cursor:pointer;margin-top:12px}button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus-visible{outline:3px solid #985200;outline-offset:3px}#feedback:not(:empty){background:#f4f0df;padding:12px 16px;border-radius:10px;margin-top:16px}#feedback p{margin:4px 0}.review li{margin-bottom:12px}
+</style>
+</head>
+<body><main>
+<header><h1>문맥으로 배우는 신조어</h1><p>예문에서 단서를 찾아 색으로 표시한 표현의 뜻을 골라 보세요.</p></header>
+<article id="card"></article>
+</main>
+<script>
+const questions = [
+  {
+    word: '갓생', before: '방학인데도 매일 아침 운동하고, 오전엔 도서관에 가. 이번엔 정말 ', after: '을 살고 싶어.',
+    options: ['계획 없이 여유롭게 보내는 삶', '계획을 꾸준히 실천하며 부지런히 사는 삶', '혼자서 여행을 많이 다니는 삶'],
+    answer: 1, form: '갓(god)과 생(生)을 결합한 말이에요.', clue: '매일 운동하고 도서관에 간다는 말에서 꾸준한 실천을 알 수 있어요.', usage: 'SNS에서 생활 습관을 공유할 때 자주 보이는 표현이에요.'
+  },
+  {
+    word: '알잘딱깔센', before: '단체 사진은 네가 골라 줘. 하나하나 말 안 해도 항상 ', after: '으로 잘 골라 주잖아.',
+    options: ['알아서 잘, 딱 깔끔하고 센스 있게', '여러 사람에게 물어보고 다수결로', '정해진 순서를 하나도 빠뜨리지 않고'],
+    answer: 0, form: '‘알아서 잘 딱 깔끔하고 센스 있게’를 줄인 말이에요.', clue: '‘하나하나 말 안 해도’는 구체적인 지시가 없어도 잘 처리한다는 뜻이에요.', usage: '친한 사람끼리 가볍게 쓰기 좋아요. 공식적인 업무 요청에는 필요한 기준을 구체적으로 쓰는 편이 명확해요.'
+  },
+  {
+    word: '꾸안꾸', before: '오늘 옷은 흰 티에 청바지뿐인데, 색이 잘 어울리고 멋있네. 딱 ', after: ' 스타일이야.',
+    options: ['화려한 옷과 장신구를 많이 착용한 스타일', '유행했던 옛날 옷을 다시 입는 스타일', '힘을 많이 준 티 없이 자연스럽게 멋을 낸 스타일'],
+    answer: 2, form: '‘꾸민 듯 안 꾸민 듯’을 줄인 말이에요.', clue: '옷차림은 단순하지만 색이 어울리고 멋있다는 평가가 단서예요.', usage: '패션이나 화장을 설명하는 일상 대화에서 쓸 수 있어요.'
+  },
+  {
+    word: '웃프다', before: '시험 범위를 착각해서 밤새 엉뚱한 단원을 공부했어. 친구들 앞에서 얘기하니까 웃기긴 한데 속상하기도 해서 참 ', after: '.',
+    options: ['재미는 없지만 참고 들어야 한다', '웃기면서도 슬프거나 안타깝다', '너무 기뻐서 웃음이 멈추지 않는다'],
+    answer: 1, form: '‘웃기다’와 ‘슬프다’를 섞은 말이에요.', clue: '‘웃기긴 한데 속상하기도 해서’에 두 감정이 함께 나타나요.', usage: '자기 경험을 가볍게 이야기할 때 쓸 수 있어요. 상대가 진지한 위로를 바라는 상황에서는 신중히 쓰세요.'
+  },
+  {
+    word: '억까', before: '발표가 끝나자 누가 자료도 안 보고 표지가 파랗다는 이유로 준비를 안 했다고 하더라. 그건 좀 ', after: ' 아니야?',
+    options: ['억지스러운 이유로 비난하는 일', '잘한 점을 일부러 크게 칭찬하는 일', '자료를 꼼꼼히 읽고 문제를 지적하는 일'],
+    answer: 0, form: '‘억지로 까다’를 줄인 말이에요. 여기서 ‘까다’는 비난하거나 깎아내린다는 뜻이에요.', clue: '표지 색과 발표 준비 정도를 연결할 근거가 없다는 점이 단서예요.', usage: '온라인이나 친구 사이에서 쓰는 구어적 표현이에요. 토론에서는 ‘근거가 부족한 비판’처럼 구체적으로 말할 수 있어요.'
+  }
+];
+const card = document.querySelector('#card');
+let index = 0;
+let responses = [];
+
+function showQuestion() {
+  const question = questions[index];
+  card.innerHTML = `
+    <div class="meta"><span>${index + 1} / ${questions.length}</span><progress aria-label="현재 문항" value="${index + 1}" max="${questions.length}"></progress></div>
+    <h2 id="question-title" tabindex="-1">${question.word}</h2>
+    <blockquote>${question.before}<mark>${question.word}</mark>${question.after}</blockquote>
+    <form>
+      <fieldset><legend>이 표현은 어떤 뜻일까요?</legend>
+      ${question.options.map((option, number) => `<label><input type="radio" name="answer" value="${number}"> <span>${option}</span></label>`).join('')}
+      </fieldset>
+      <button type="submit" disabled>정답 확인</button>
+    </form>
+    <div id="feedback" role="status" aria-atomic="true"></div>
+    <button id="advance" type="button" hidden>${index + 1 === questions.length ? '결과 보기' : '다음 문항'}</button>`;
+
+  const form = card.querySelector('form');
+  const submit = form.querySelector('button');
+  const advance = card.querySelector('#advance');
+
+  form.addEventListener('change', () => { submit.disabled = false; });
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const chosen = new FormData(form).get('answer');
+    if (chosen === null || submit.disabled) return;
+    const correct = Number(chosen) === question.answer;
+    responses.push(correct);
+    submit.hidden = true;
+    submit.disabled = true;
+    form.querySelector('fieldset').disabled = true;
+    card.querySelector('#feedback').innerHTML = `
+      <p>${correct ? '정답이에요.' : '정답은 ‘' + question.options[question.answer] + '’예요.'}</p>
+      <p>${question.clue}</p><p>${question.form}</p><p>${question.usage}</p>`;
+    advance.hidden = false;
+    advance.focus();
+  });
+
+  advance.addEventListener('click', () => {
+    index += 1;
+    if (index === questions.length) {
+      showResults();
+      return;
+    }
+    showQuestion();
+    card.querySelector('h2').focus();
+  });
+}
+
+function showResults() {
+  const mistakes = questions.filter((_, number) => !responses[number]);
+  card.innerHTML = `<h2 tabindex="-1">학습 결과</h2>
+    <p>전체 ${questions.length}문항 중 ${responses.filter(Boolean).length}문항을 맞혔어요.</p>
+    ${mistakes.length ? '<h3>다시 볼 표현</h3><ul class="review">' +
+      mistakes.map((question) => `<li><b>${question.word}</b> · ${question.options[question.answer]}<br>${question.clue}</li>`).join('') +
+      '</ul>' : '<p>다섯 표현의 뜻을 모두 맞혔어요.</p>'}
+    <button type="button">처음부터 다시 풀기</button>`;
+  card.querySelector('h2').focus();
+  card.querySelector('button').addEventListener('click', () => {
+    index = 0;
+    responses = [];
+    showQuestion();
+    card.querySelector('h2').focus();
+  });
+}
+
+showQuestion();
+</script>
+</body></html>
